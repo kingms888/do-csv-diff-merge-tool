@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+  <title>CSV Diff & Merge Tool · Developer Productivity</title>
+  <meta name="description" content="Compare two CSV files side-by-side, highlight differences, and merge changes. Pure frontend tool for developers, data analysts, and Etsy/Amazon sellers.">
+  <meta name="keywords" content="csv diff, csv merge, json schema form generator, ai prompt to json, developer productivity tool, etsy seo tool, amazon seller calculator, csv/json tools, developer tools, seo tools, csv diff & merge tool">
+  <meta name="author" content="Open Tool Lab">
+  <meta property="og:title" content="CSV Diff & Merge Tool">
+  <meta property="og:description" content="Compare CSV exports, highlight row/column diffs, merge with one click. No server, no upload tracking.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://example.com/csv-diff-merge">
+
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+      background: #f8fafc;
+      color: #0b1b2f;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+
+    .container {
+      max-width: 1280px;
+      margin: 0 auto;
+    }
+
+    header {
+      margin-bottom: 2rem;
+      border-bottom: 2px solid #dce7f2;
+      padding-bottom: 0.75rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    header h1 {
+      font-size: 1.9rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      background: linear-gradient(145deg, #0a2942, #1d4a6e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .badge-tool {
+      background: #d0e2f2;
+      padding: 0.3rem 1rem;
+      border-radius: 40px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: #0a2942;
+    }
+
+    .tool-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+    }
+
+    @media (min-width: 900px) {
+      .tool-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .merge-panel {
+        grid-column: 1 / -1;
+      }
+    }
+
+    .card {
+      background: white;
+      border-radius: 20px;
+      box-shadow: 0 8px 20px rgba(0, 20, 40, 0.06);
+      padding: 1.5rem 1.2rem;
+      transition: box-shadow 0.2s;
+      border: 1px solid #e9edf2;
+    }
+
+    .card h2 {
+      font-size: 1.3rem;
+      font-weight: 500;
+      margin-bottom: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .file-area {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .file-input-group {
+      background: #f2f6fb;
+      border-radius: 14px;
+      padding: 0.75rem 1rem;
+    }
+
+    .file-input-group label {
+      font-weight: 500;
+      font-size: 0.9rem;
+      display: block;
+      margin-bottom: 0.25rem;
+      color: #1f3a57;
+    }
+
+    input[type="file"] {
+      font-size: 0.9rem;
+      width: 100%;
+    }
+
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.7rem;
+      margin: 1rem 0 0.5rem;
+    }
+
+    .btn {
+      background: white;
+      border: 1px solid #bccfe0;
+      padding: 0.5rem 1.2rem;
+      border-radius: 40px;
+      font-weight: 500;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.15s;
+      background: #f0f5fc;
+      color: #0b2b44;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.3rem;
+    }
+
+    .btn-primary {
+      background: #1a4b70;
+      border-color: #1a4b70;
+      color: white;
+      box-shadow: 0 2px 6px rgba(26, 75, 112, 0.2);
+    }
+
+    .btn-primary:hover {
+      background: #0f3b5a;
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid #b0c9df;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .diff-output {
+      background: #f2f6fb;
+      border-radius: 16px;
+      padding: 1rem;
+      margin-top: 1rem;
+      max-height: 400px;
+      overflow: auto;
+      font-family: 'SF Mono', 'Fira Code', 'Consolas', monospace;
+      font-size: 0.8rem;
+      white-space: pre;
+      border: 1px solid #dce3ec;
+    }
+
+    .diff-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    .diff-table th {
+      background: #dce7f2;
+      padding: 0.4rem 0.5rem;
+      text-align: left;
+      font-weight: 500;
+      position: sticky;
+      top: 0;
+      background: #e2ebf5;
+    }
+
+    .diff-table td {
+      padding: 0.3rem 0.5rem;
+      border-bottom: 1px solid #dde5ef;
+      vertical-align: top;
+    }
+
+    .added {
+      background: #d9f0d9;
+    }
+
+    .removed {
+      background: #fce1e1;
+    }
+
+    .changed {
+      background: #fff3cd;
+    }
+
+    .merge-panel .btn {
+      margin-right: 0.5rem;
+    }
+
+    .placeholder-ad {
+      background: #eef3f9;
+      border-radius: 16px;
+      padding: 1rem 1.2rem;
+      margin: 1.8rem 0 1rem;
+      border: 1px dashed #b8cee3;
+      color: #2b4b6a;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .placeholder-ad span {
+      font-size: 0.9rem;
+    }
+
+    .placeholder-ad .ad-badge {
+      background: #cbddee;
+      padding: 0.2rem 0.8rem;
+      border-radius: 30px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+
+    .affiliate-section {
+      background: #eaf1fa;
+      border-radius: 20px;
+      padding: 1.2rem 1.5rem;
+      margin: 2rem 0 1.2rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .affiliate-section p {
+      font-weight: 500;
+      margin-bottom: 0.3rem;
+    }
+
+    .affiliate-links a {
+      display: inline-block;
+      background: white;
+      padding: 0.3rem 1.2rem;
+      border-radius: 40px;
+      margin: 0.25rem 0.25rem;
+      text-decoration: none;
+      color: #1a4b70;
+      border: 1px solid #b8cee3;
+      font-size: 0.85rem;
+      font-weight: 500;
+    }
+
+    .affiliate-links a:hover {
+      background: #dcebfa;
+    }
+
+    .privacy-note {
+      font-size: 0.75rem;
+      color: #4b627c;
+      background: #eef3f9;
+      padding: 0.6rem 1rem;
+      border-radius: 40px;
+      display: inline-block;
+      margin-top: 1.5rem;
+    }
+
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      color: #4b627c;
+      font-size: 0.8rem;
+      border-top: 1px solid #dce7f2;
+      padding-top: 1.2rem;
+    }
+
+    .status-badge {
+      display: inline-block;
+      background: #d4e2f0;
+      border-radius: 30px;
+      padding: 0.2rem 0.8rem;
+      font-size: 0.7rem;
+      font-weight: 500;
+    }
+
+    .flex-space {
+      flex: 1;
+    }
+
+    .row-count {
+      font-size: 0.75rem;
+      color: #3b5f7a;
+      margin-left: 0.5rem;
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <h1>🔄 CSV Diff & Merge</h1>
+    <div>
+      <span class="badge-tool">⚡ developer productivity</span>
+      <span class="badge-tool" style="margin-left: 0.4rem;">📊 csv/json tools</span>
+    </div>
+  </header>
+
+  <!-- Main tool grid -->
+  <div class="tool-grid">
+
+    <!-- LEFT: CSV A -->
+    <div class="card">
+      <h2><span>📄 CSV A</span> <span class="row-count" id="rowsA">0 rows</span></h2>
+      <div class="file-area">
+        <div class="file-input-group">
+          <label for="fileA">Upload file A (original)</label>
+          <input type="file" id="fileA" accept=".csv,.tsv,.txt">
+        </div>
+        <div class="file-input-group">
+          <label for="textA">… or paste CSV A</label>
+          <textarea id="textA" rows="4" style="width:100%; border-radius:12px; border:1px solid #d0dceb; padding:0.5rem; font-size:0.85rem; font-family:monospace;" placeholder="col1,col2,col3&#10;val1,val2,val3"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: CSV B -->
+    <div class="card">
+      <h2><span>📄 CSV B</span> <span class="row-count" id="rowsB">0 rows</span></h2>
+      <div class="file-area">
+        <div class="file-input-group">
+          <label for="fileB">Upload file B (modified)</label>
+          <input type="file" id="fileB" accept=".csv,.tsv,.txt">
+        </div>
+        <div class="file-input-group">
+          <label for="textB">… or paste CSV B</label>
+          <textarea id="textB" rows="4" style="width:100%; border-radius:12px; border:1px solid #d0dceb; padding:0.5rem; font-size:0.85rem; font-family:monospace;" placeholder="col1,col2,col3&#10;val1,val2,val3"></textarea>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIFF & MERGE PANEL (full width) -->
+    <div class="card merge-panel">
+      <h2>🔍 Diff & Merge</h2>
+      <div class="btn-group">
+        <button class="btn btn-primary" id="computeDiffBtn">▶ Compute diff</button>
+        <button class="btn btn-outline" id="mergeLeftBtn">← Merge left (use A)</button>
+        <button class="btn btn-outline" id="mergeRightBtn">Merge right (use B) →</button>
+        <button class="btn btn-outline" id="clearBtn">Clear</button>
+      </div>
+      <div id="diffContainer" class="diff-output" style="min-height: 150px; white-space: normal; overflow-x: auto;">
+        <span style="color:#4b627c;">Upload two CSV files or paste content, then click "Compute diff".</span>
+      </div>
+      <div style="margin-top: 0.5rem; font-size:0.8rem; color:#3b5f7a;">
+        <span>💡 Rows with differences are highlighted. </span>
+        <span>Use merge buttons to pick values.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- AD PLACEHOLDER (visible) -->
+  <div class="placeholder-ad">
+    <span><span class="ad-badge">📢 AD</span> · JSON Schema Form Generator · AI prompt to JSON</span>
+    <span style="font-size:0.8rem; background:#dce7f2; padding:0.2rem 1rem; border-radius:40px;">sponsored</span>
+  </div>
+
+  <!-- AFFILIATE / RESOURCE PLACEHOLDER -->
+  <div class="affiliate-section">
+    <div>
+      <p>🧰 Developer toolkits & resources</p>
+      <span style="font-size:0.8rem;">Etsy SEO tool · Amazon seller calculator · CSV/JSON utilities</span>
+    </div>
+    <div class="affiliate-links">
+      <a href="#">📊 CSV to JSON</a>
+      <a href="#">🧩 JSON Schema Generator</a>
+      <a href="#">📈 Seller Calc</a>
+      <a href="#">🔍 Etsy SEO</a>
+    </div>
+  </div>
+
+  <!-- PRIVACY NOTE + metrics stub -->
+  <div class="privacy-note">
+    🔒 Events may be counted anonymously for product improvement. No personal data collected.
+  </div>
+
+  <footer>
+    <span>CSV Diff & Merge Tool · pure frontend · v1.0</span>
+  </footer>
+</div>
+
+<script>
+  (function() {
+    "use strict";
+
+    // ---------- metrics ----------
+    window.reportEvent = function(name, payload) {
+      if (typeof window.ORGANISM_METRICS_ENDPOINT === 'string' && window.ORGANISM_METRICS_ENDPOINT.length > 0) {
+        try {
+          fetch(window.ORGANISM_METRICS_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ event: name, payload: payload || {}, ts: Date.now() }),
+            keepalive: true
+          }).catch(() => {});
+        } catch (_) {}
+      }
+    };
+
+    // DOM refs
+    const fileA = document.getElementById('fileA');
+    const fileB = document.getElementById('fileB');
+    const textA = document.getElementById('textA');
+    const textB = document.getElementById('textB');
+    const rowsA = document.getElementById('rowsA');
+    const rowsB = document.getElementById('rowsB');
+    const diffContainer = document.getElementById('diffContainer');
+    const computeBtn = document.getElementById('computeDiffBtn');
+    const mergeLeftBtn = document.getElementById('mergeLeftBtn');
+    const mergeRightBtn = document.getElementById('mergeRightBtn');
+    const clearBtn = document.getElementById('clearBtn');
+
+    // internal CSV data (array of arrays)
+    let csvDataA = [];
+    let csvDataB = [];
+    let headersA = [];
+    let headersB = [];
+
+    // ---------- helpers ----------
+    function parseCSV(text) {
+      const lines = [];
+      let current = '';
+      let inQuote = false;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (ch === '"') {
+          if (inQuote && text[i+1] === '"') { i++; current += '"'; }
+          else inQuote = !inQuote;
+        } else if (ch === ',' && !inQuote) {
+          lines.push(current.trim());
+          current = '';
+        } else if ((ch === '\n' || ch === '\r') && !inQuote) {
+          if (ch === '\r' && text[i+1] === '\n') i++;
+          lines.push(current.trim());
+          current = '';
+        } else {
+          current += ch;
+        }
+      }
+      if (current.trim()) lines.push(current.trim());
+      // split into rows
+      const rows = [];
+      let row = [];
+      for (let val of lines) {
+        row.push(val);
+        if (row.length === (headersA.length || headersB.length || 1)) {
+          // but we need dynamic: we detect first row as header later
+        }
+      }
+      // simpler: split by newline
+      const rawRows = text.split(/\r?\n/).filter(r => r.trim() !== '');
+      const result = rawRows.map(r => {
+        // simple comma split (handles basic quotes)
+        const parts = [];
+        let buf = '', inQ = false;
+        for (let i=0; i<r.length; i++) {
+          const c = r[i];
+          if (c === '"') { inQ = !inQ; }
+          else if (c === ',' && !inQ) { parts.push(buf.trim()); buf = ''; }
+          else buf += c;
+        }
+        parts.push(buf.trim());
+        return parts;
+      });
+      return result;
+    }
+
+    function loadCSVFromText(text, target) {
+      if (!text.trim()) return [];
+      const parsed = parseCSV(text);
+      if (parsed.length === 0) return [];
+      if (target === 'A') {
+        headersA = parsed[0] || [];
+        csvDataA = parsed.slice(1);
+        rowsA.textContent = csvDataA.length + ' rows';
+      } else {
+        headersB = parsed[0] || [];
+        csvDataB = parsed.slice(1);
+        rowsB.textContent = csvDataB.length + ' rows';
+      }
+      return parsed;
+    }
+
+    function readFileInput(file, target) {
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const content = e.target.result;
+        if (target === 'A') {
+          textA.value = content;
+          loadCSVFromText(content, 'A');
+        } else {
+          textB.value = content;
+          loadCSVFromText(content, 'B');
+        }
+        reportEvent('csv_uploaded', { target, size: content.length });
+      };
+      reader.readAsText(file);
+    }
+
+    // event listeners for file inputs
+    fileA.addEventListener('change', function(e) {
+      if (this.files && this.files[0]) readFileInput(this.files[0], 'A');
+    });
+    fileB.addEventListener('change', function(e) {
+      if (this.files && this.files[0]) readFileInput(this.files[0], 'B');
+    });
+
+    // text area sync
+    textA.addEventListener('input', function() {
+      loadCSVFromText(this.value, 'A');
+    });
+    textB.addEventListener('input', function() {
+      loadCSVFromText(this.value, 'B');
+    });
+
+    // initial sync if any placeholder
+    (function init() {
+      if (textA.value.trim()) loadCSVFromText(textA.value, 'A');
+      if (textB.value.trim()) loadCSVFromText(textB.value, 'B');
+    })();
+
+    // ---------- diff computation ----------
+    function computeDiff() {
+      // ensure data from textareas
+      loadCSVFromText(textA.value, 'A');
+      loadCSVFromText(textB.value, 'B');
+
+      const maxRows = Math.max(csvDataA.length, csvDataB.length);
+      if (maxRows === 0) {
+        diffContainer.innerHTML = '<span style="color:#8a9db0;">⚠️ No data to compare. Add CSV content.</span>';
+        return;
+      }
+
+      // use headers from A or B
+      const headers = headersA.length > 0 ? headersA : (headersB.length > 0 ? headersB : []);
+      const colCount = Math.max(headers.length, 1);
+
+      let html = '<table class="diff-table"><thead><tr><th>#</th>';
+      for (let h of headers) html += `<th>${escapeHtml(h)}</th>`;
+      html += '</tr></thead><tbody>';
+
+      for (let i = 0; i < maxRows; i++) {
+        const rowA = csvDataA[i] || [];
+        const rowB = csvDataB[i] || [];
+        let rowClass = '';
+        let isDiff = false;
+
+        // check if different
+        const len = Math.max(rowA.length, rowB.length, colCount);
+        for (let c = 0; c < len; c++) {
+          const valA = (rowA[c] || '');
+          const valB = (rowB[c] || '');
+          if (valA !== valB) { isDiff = true; break; }
+        }
+        if (isDiff) {
+          if (!csvDataA[i] && csvDataB[i]) rowClass = 'added';
+          else if (csvDataA[i] && !csvDataB[i]) rowClass = 'removed';
+          else rowClass = 'changed';
+        }
+
+        html += `<tr class="${rowClass}"><td>${i+1}</td>`;
+        for (let c = 0; c < colCount; c++) {
+          const valA = (rowA[c] !== undefined ? rowA[c] : '');
+          const valB = (rowB[c] !== undefined ? rowB[c] : '');
+          let display = valA;
+          if (valA !== valB) {
+            display = `<span style="background:#fce1e1; text-decoration:line-through;">${escapeHtml(valA)}</span> → <span style="background:#d9f0d9;">${escapeHtml(valB)}</span>`;
+          } else {
+            display = escapeHtml(valA);
+          }
+          html += `<td>${display}</td>`;
+        }
+        html += '</tr>';
+      }
+      html += '</tbody></table>';
+      diffContainer.innerHTML = html;
+      reportEvent('diff_computed', { rowsA: csvDataA.length, rowsB: csvDataB.length });
+    }
+
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // ---------- merge actions ----------
+    function mergeLeft() {
+      // use A as base, but where A missing use B
+      loadCSVFromText(textA.value, 'A');
+      loadCSVFromText(textB.value, 'B');
+      const merged = [];
+      const maxRows = Math.max(csvDataA.length, csvDataB.length);
+      const headers = headersA.length > 0 ? headersA : (headersB.length > 0 ? headersB : []);
+      merged.push(headers);
+      for (let i = 0; i < maxRows; i++) {
+        const rowA = csvDataA[i] ? [...csvDataA[i]] : [];
+        const rowB = csvDataB[i] ? [...csvDataB[i]] : [];
+        const len = Math.max(rowA.length, rowB.length, headers.length);
+        const newRow = [];
+        for (let c = 0; c < len; c++) {
+          // prefer A if exists and not empty, else B
+          const valA = (rowA[c] !== undefined && rowA[c] !== '') ? rowA[c] : undefined;
+          const valB = (rowB[c] !== undefined) ? rowB[c] : '';
+          newRow.push(valA !== undefined ? valA : valB);
+        }
+        merged.push(newRow);
+      }
+      // output as CSV in textA
+      const csvString = merged.map(row => row.join(',')).join('\n');
+      textA.value = csvString;
+      loadCSVFromText(csvString, 'A');
+      diffContainer.innerHTML = '✅ Merged (prefer left). CSV A updated.';
+      reportEvent('merge_left', { rows: merged.length });
+    }
+
+    function mergeRight() {
+      loadCSVFromText(textA.value, 'A');
+      loadCSVFromText(textB.value, 'B');
+      const merged = [];
+      const maxRows = Math.max(csvDataA.length, csvDataB.length);
+      const headers = headersB.length > 0 ? headersB : (headersA.length > 0 ? headersA : []);
+      merged.push(headers);
+      for (let i = 0; i < maxRows; i++) {
+        const rowA = csvDataA[i] ? [...csvDataA[i]] : [];
+        const rowB = csvDataB[i] ? [...csvDataB[i]] : [];
+        const len = Math.max(rowA.length, rowB.length, headers.length);
+        const newRow = [];
+        for (let c = 0; c < len; c++) {
+          const valB = (rowB[c] !== undefined && rowB[c] !== '') ? rowB[c] : undefined;
+          const valA = (rowA[c] !== undefined) ? rowA[c] : '';
+          newRow.push(valB !== undefined ? valB : valA);
+        }
+        merged.push(newRow);
+      }
+      const csvString = merged.map(row => row.join(',')).join('\n');
+      textB.value = csvString;
+      loadCSVFromText(csvString, 'B');
+      diffContainer.innerHTML = '✅ Merged (prefer right). CSV B updated.';
+      reportEvent('merge_right', { rows: merged.length });
+    }
+
+    function clearAll() {
+      textA.value = '';
+      textB.value = '';
+      csvDataA = []; csvDataB = []; headersA = []; headersB = [];
+      rowsA.textContent = '0 rows';
+      rowsB.textContent = '0 rows';
+      diffContainer.innerHTML = '<span style="color:#4b627c;">Cleared. Upload or paste new CSV data.</span>';
+      reportEvent('clear', {});
+    }
+
+    // bind buttons
+    computeBtn.addEventListener('click', computeDiff);
+    mergeLeftBtn.addEventListener('click', mergeLeft);
+    mergeRightBtn.addEventListener('click', mergeRight);
+    clearBtn.addEventListener('click', clearAll);
+
+    // initial diff if data exists
+    window.addEventListener('load', function() {
+      if (textA.value.trim() || textB.value.trim()) {
+        computeDiff();
+      }
+    });
+
+  })();
+</script>
+
+<!-- ORGANISM_METRICS_ENDPOINT example (unset by default) -->
+<!-- to enable metrics, set window.ORGANISM_METRICS_ENDPOINT = 'https://your-endpoint.example.com' -->
+
+<section data-organism-discovery="hub" style="margin:32px auto 20px;max-width:1040px;padding:16px;border-top:1px solid #d9e2ec;color:#475569;font:14px/1.5 system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif">
+  <strong style="display:block;color:#0f172a;margin-bottom:6px">More free browser tools</strong>
+  <p style="margin:0 0 8px">This page is part of an autonomous micro-tool network. Explore the live tool directory and related utilities.</p>
+  <p style="margin:0"><a href="https://kingms888.github.io/do-digital-organism-index/" style="color:#0f766e;font-weight:700">Open the tool directory</a> </p>
+</section>
+</body>
+</html>
